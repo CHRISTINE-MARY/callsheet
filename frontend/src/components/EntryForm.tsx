@@ -20,7 +20,7 @@ export default function EntryForm({ onSignedIn }: { onSignedIn: (user: AppUser) 
     } finally { setBusy(false); }
   }
 
-  return <section className="flex w-full max-w-[480px] flex-1 flex-col items-start justify-center self-center py-12 sm:py-16" aria-label="Choose your name and role">
+  return <section className="flex w-full max-w-[480px] flex-1 flex-col items-start justify-center self-center py-12 sm:py-16 sm:-translate-y-8" aria-label="Choose your name and role">
     <div className="mb-7 w-full">
       <h1 className="m-0 font-display text-[30px] font-extrabold leading-tight tracking-tight text-black sm:text-[36px]">Your day starts here.</h1>
       <div className="mt-3 h-[5px] w-12 rounded-full bg-[#ffd50d]" aria-hidden="true" />
