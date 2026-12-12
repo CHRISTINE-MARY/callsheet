@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/DeleteSceneDialog.tsx","./src/components/EntryForm.tsx","./src/components/SceneCastTable.tsx","./src/components/SceneDialog.tsx","./src/components/SceneImportDialog.tsx","./src/components/SceneTimeline.tsx","./src/features/schedule/SchedulePage.tsx","./src/services/api.ts"],"version":"5.9.3"}
