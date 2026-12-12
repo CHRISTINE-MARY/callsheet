@@ -1,6 +1,9 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createShootDay, getShootDayByDate } from "./services/shootDays.js";
 import { createScene, createScenes, deleteScene, listScenesForShootDay, SceneShootDayNotFoundError, SceneTimeConflictError, updateScene, type SceneCastInput, type SceneInput } from "./services/scenes.js";
 import { parseSceneList, SceneImportInputError, SceneImportProviderError, SceneImportUnavailableError } from "./services/sceneImport.js";
@@ -15,7 +18,7 @@ const isValidCalendarDate = (value: string) => {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
-app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173" }));
+if (process.env.FRONTEND_ORIGIN) app.use(cors({ origin: process.env.FRONTEND_ORIGIN }));
 app.use(express.json());
 
 app.get("/api/health", (_request, response) => {
@@ -191,6 +194,20 @@ app.delete("/api/scenes/:id", async (request, response, next) => {
     response.status(204).end();
   } catch (error) { next(error); }
 });
+
+app.use("/api", (_request, response) => {
+  response.status(404).json({ error: "API route not found" });
+});
+
+const frontendDist = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../frontend/dist");
+if (existsSync(frontendDist)) {
+  app.use(express.static(frontendDist, { index: false }));
+  app.get("*", (_request, response, next) => {
+    response.sendFile(resolve(frontendDist, "index.html"), (error) => {
+      if (error) next(error);
+    });
+  });
+}
 
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
   if (error instanceof SceneTimeConflictError) {
