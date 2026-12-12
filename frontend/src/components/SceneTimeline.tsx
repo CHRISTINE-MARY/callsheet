@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import type { Scene } from "../services/api";
 import SceneCastTable from "./SceneCastTable";
@@ -18,8 +18,8 @@ function SceneCard({ scene, editor, artistMatch, first, last, onEdit, onDelete }
     <div className={`relative flex justify-center before:absolute before:inset-y-0 before:w-px before:bg-neutral-300 ${first ? "before:top-5" : ""} ${last ? "before:bottom-[calc(100%-20px)]" : ""}`}><span className="z-10 mt-[19px] h-[9px] w-[9px] rounded-full border-2 border-black bg-[#ffd50d] shadow-[0_0_0_4px_white]" /></div>
     <div className={`mb-[13px] rounded-[9px] border text-black transition-colors hover:border-[#c9b850] ${artistMatch ? "border-[#d6b500] bg-[#fff9dc]" : "border-neutral-200 bg-white"} ${expanded ? "border-[#c9b850]" : ""}`}>
       <button className="w-full p-[13px] text-left sm:p-[15px_17px]" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
-        <div className="flex items-center justify-between"><span className="text-[9px] font-bold tracking-[1px] text-[#725e00]">SCENE {scene.scene_number}</span><span className="flex items-center gap-2">{artistMatch && <span className="rounded-full bg-[#ffd50d] px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-black">Your scene</span>}<span className="text-[9px] text-neutral-500">{expanded ? "Hide details" : "Details"}</span></span></div>
-        <h3 className="mt-[7px] font-display text-sm font-bold leading-snug tracking-tight sm:text-[15px]">{scene.title}</h3>
+        <div className="flex items-center justify-between"><span className="text-[9px] font-bold tracking-[1px] text-[#725e00]">SCENE {scene.scene_number}</span><span className="flex items-center gap-2">{artistMatch && <span className="rounded-full bg-[#ffd50d] px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-black">Your scene</span>}<span className="text-[9px] text-neutral-500">{expanded ? "Hide details" : "Details"}</span><ChevronDown size={14} className={`text-neutral-500 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" /></span></div>
+        <h3 className="mt-[7px] font-display text-sm font-bold leading-snug tracking-tight sm:text-[15px]">{scene.title}{scene.location && <span className="font-medium"> ({scene.location})</span>}</h3>
         {scene.cast_names.length > 0 && <p className="mt-[7px] text-[10px] text-neutral-600">Cast: {scene.cast_names.join(", ")}</p>}
         {expanded && <div className="mt-[11px] border-t border-neutral-100 pt-[10px]"><p className="text-xs leading-relaxed text-neutral-600">{scene.description || <span className="italic text-neutral-400">No description provided.</span>}</p><section className="mt-3 border-t border-neutral-100 pt-2" aria-label="Cast and character details"><h4 className="text-[9px] font-bold uppercase tracking-wide text-neutral-500">Cast &amp; Character</h4><SceneCastTable entries={scene.cast_entries} /></section></div>}
       </button>
