@@ -20,10 +20,13 @@ export default function EntryForm({ onSignedIn }: { onSignedIn: (user: AppUser) 
     } finally { setBusy(false); }
   }
 
-  return <section className="flex w-full max-w-[480px] flex-1 flex-col items-start justify-center self-center py-12 sm:py-16" aria-label="Choose your name and role">
-    <div className="mb-6 w-full">
-      <h1 className="m-0 font-display text-2xl font-bold tracking-tight text-black">Good to have you with us</h1>
-    </div>
+  return <section className="flex w-full flex-1 items-center justify-center py-10 sm:py-16" aria-label="Choose your name and role">
+    <div className="w-full max-w-[480px] rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_18px_55px_#1111110d] sm:p-8">
+      <div className="mb-7 text-center">
+        <p className="mb-2 text-[9px] font-bold uppercase tracking-[2px] text-[#725e00]">Production workspace</p>
+        <h1 className="m-0 font-display text-[26px] font-bold tracking-tight text-black sm:text-[30px]">Good to have you with us</h1>
+        <p className="mx-auto mt-2 max-w-[330px] text-xs leading-relaxed text-neutral-500">Enter your name and role to open the schedule and get the crew on the same page.</p>
+      </div>
     <form className="w-full" onSubmit={handleSubmit}>
       <label className="mb-[9px] block text-xs font-bold text-neutral-800" htmlFor="name">Your name</label>
       <input className="h-12 w-full rounded-lg border border-neutral-300 bg-white px-[14px] text-black outline-none placeholder:text-neutral-400 focus:border-black focus:ring-[3px] focus:ring-[#ffd50d66]" id="name" autoComplete="name" maxLength={100} placeholder="e.g. Alex Morgan" required value={name} onChange={(event) => setName(event.target.value)} />
@@ -34,5 +37,6 @@ export default function EntryForm({ onSignedIn }: { onSignedIn: (user: AppUser) 
       <button className="h-12 w-full rounded-lg border border-black bg-black text-[13px] font-bold text-white transition hover:bg-[#ffd50d] hover:text-black active:translate-y-px disabled:cursor-wait disabled:opacity-65" type="submit" disabled={busy}>{busy ? "Saving…" : "Continue to schedule"}</button>
       <p className="mt-3 text-center text-[10px] text-neutral-500">Your details are saved on this device for next time.</p>
     </form>
+    </div>
   </section>;
 }
