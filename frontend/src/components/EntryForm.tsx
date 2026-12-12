@@ -21,6 +21,9 @@ export default function EntryForm({ onSignedIn }: { onSignedIn: (user: AppUser) 
   }
 
   return <section className="flex w-full max-w-[480px] flex-1 flex-col items-start justify-center self-center py-12 sm:py-16" aria-label="Choose your name and role">
+    <div className="mb-6 w-full">
+      <h1 className="m-0 font-display text-2xl font-bold tracking-tight text-black">Good to have you with us</h1>
+    </div>
     <form className="w-full" onSubmit={handleSubmit}>
       <label className="mb-[9px] block text-xs font-bold text-neutral-800" htmlFor="name">Your name</label>
       <input className="h-12 w-full rounded-lg border border-neutral-300 bg-white px-[14px] text-black outline-none placeholder:text-neutral-400 focus:border-black focus:ring-[3px] focus:ring-[#ffd50d66]" id="name" autoComplete="name" maxLength={100} placeholder="e.g. Alex Morgan" required value={name} onChange={(event) => setName(event.target.value)} />
