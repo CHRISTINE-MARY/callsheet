@@ -3,7 +3,6 @@ import cors from "cors";
 import express from "express";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createShootDay, getShootDayByDate } from "./services/shootDays.js";
 import { createScene, createScenes, deleteScene, listScenesForShootDay, SceneShootDayNotFoundError, SceneTimeConflictError, updateScene, type SceneCastInput, type SceneInput } from "./services/scenes.js";
 import { parseSceneList, SceneImportInputError, SceneImportProviderError, SceneImportUnavailableError } from "./services/sceneImport.js";
@@ -199,7 +198,7 @@ app.use("/api", (_request, response) => {
   response.status(404).json({ error: "API route not found" });
 });
 
-const frontendDist = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../frontend/dist");
+const frontendDist = resolve(process.cwd(), "../frontend/dist");
 if (existsSync(frontendDist)) {
   app.use(express.static(frontendDist, { index: false }));
   app.get("*", (_request, response, next) => {
