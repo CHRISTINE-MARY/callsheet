@@ -42,6 +42,8 @@ export default function SceneDialog({ shootDayId, scene, onClose, onSave }: Prop
     if (endTime <= startTime) { setError("End time must be after start time."); return; }
     const incompleteCast = castRows.some((row) => !row.cast_name.trim() && !row.character_name.trim() && row.call_time);
     if (incompleteCast) { setError("Add a cast member or character name, or remove the incomplete cast row."); return; }
+    const outsideCast = castRows.filter((row) => row.call_time && (row.call_time < startTime || row.call_time > endTime));
+    if (outsideCast.length) window.alert(`Cast call time${outsideCast.length > 1 ? "s are" : " is"} outside this scene's scheduled time (${startTime}–${endTime}). You can still save.`);
     setSaving(true);
     try {
       await onSave({

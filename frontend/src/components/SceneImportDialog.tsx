@@ -21,7 +21,7 @@ const castRow = (entry?: ExtractedScene["cast"][number]): CastRow => ({
 const newPreview = (scene: ExtractedScene): PreviewScene => ({
   ...scene,
   key: `import-scene-${++rowId}`,
-  title: [scene.int_ext, scene.time_of_day].filter(Boolean).join(" · "),
+  title: "",
   start_time: "",
   end_time: "",
   cast: scene.cast.map((entry) => castRow(entry)),
@@ -66,8 +66,20 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
     return scenes.every((scene) =>
       scene.title.trim() &&
       scene.start_time && scene.end_time && scene.end_time > scene.start_time &&
-      scene.cast.every((entry) => !entry.call_time || /^([01]\d|2[0-3]):[0-5]\d$/.test(entry.call_time)),
+      scene.cast.every((entry) => (!entry.call_time || /^([01]\d|2[0-3]):[0-5]\d$/.test(entry.call_time)) && (!entry.call_time || entry.cast_name.trim() || entry.character.trim())),
     );
+  }
+
+  function sceneIssues(scene: PreviewScene) {
+    const number = scene.scene_number?.trim().toLocaleLowerCase();
+    const occurrences = scenes.filter((entry) => entry.scene_number?.trim().toLocaleLowerCase() === number).length;
+    return {
+      number: !number ? "Required for saving" : occurrences > 1 ? "Scene number must be unique" : "",
+      title: !scene.title.trim() ? "Required for saving" : "",
+      start: !scene.start_time ? "Required for saving" : "",
+      end: !scene.end_time ? "Required for saving" : scene.end_time <= scene.start_time ? "Must be after start time" : "",
+      cast: scene.cast.some((entry) => entry.call_time && !entry.cast_name.trim() && !entry.character.trim()) ? "Add a cast member or character for each call time" : scene.cast.some((entry) => entry.call_time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.call_time)) ? "Enter a valid call time" : "",
+    };
   }
 
   async function confirmImport() {
@@ -75,6 +87,10 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
       setError("Give every scene a unique number, title, and valid start and end times.");
       return;
     }
+    const outOfSceneCalls = scenes.flatMap((scene, index) => scene.cast
+      .filter((entry) => entry.call_time && (entry.call_time < scene.start_time || entry.call_time > scene.end_time))
+      .map((entry) => `Item ${index + 1}: ${entry.cast_name || entry.character} (${entry.call_time}; scene ${scene.start_time}–${scene.end_time})`));
+    if (outOfSceneCalls.length) window.alert(`These cast call times fall outside their scene times. You can still save:\n\n${outOfSceneCalls.join("\n")}`);
     setError("");
     setBusy(true);
     try {
@@ -116,15 +132,14 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
       </form> : <div>
         <div className="mb-3 rounded-lg border border-[#f0df86] bg-[#fffbed] px-3 py-2 text-[11px] text-neutral-700">AI extracted data is only a draft. Review and edit it below. Add each scene’s scheduled start and end time before confirming.</div>
         <div className="space-y-3">{scenes.map((scene, index) => <article key={scene.key} className="rounded-xl border border-neutral-200 p-3 sm:p-4">
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-xs font-bold text-neutral-800">Scene {index + 1}</h3><button className="rounded-md p-1.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" type="button" onClick={() => setScenes((current) => current.filter((entry) => entry.key !== scene.key))} aria-label={`Remove scene ${index + 1}`}><X size={16} /></button></div>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-xs font-bold text-neutral-800">Item {index + 1}</h3><button className="rounded-md p-1.5 text-neutral-500 hover:bg-red-50 hover:text-red-700" type="button" onClick={() => setScenes((current) => current.filter((entry) => entry.key !== scene.key))} aria-label={`Remove scene ${index + 1}`}><X size={16} /></button></div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <label className="text-[10px] font-semibold text-neutral-600">Scene number<input className={field + " mt-1"} value={scene.scene_number ?? ""} maxLength={30} onChange={(event) => updateScene(scene.key, { scene_number: event.target.value || null })} /></label>
-            <label className="col-span-2 text-[10px] font-semibold text-neutral-600 sm:col-span-2">Scene title / slug<input className={field + " mt-1"} value={scene.title} maxLength={200} onChange={(event) => updateScene(scene.key, { title: event.target.value })} /></label>
-            <label className="text-[10px] font-semibold text-neutral-600">INT / EXT<select className={field + " mt-1"} value={scene.int_ext ?? ""} onChange={(event) => updateScene(scene.key, { int_ext: (event.target.value || null) as PreviewScene["int_ext"] })}><option value="">Unknown</option><option>INT</option><option>EXT</option><option>INT/EXT</option></select></label>
+            <label className="text-[10px] font-semibold text-neutral-600">Scene number<input className={field + " mt-1"} aria-invalid={Boolean(sceneIssues(scene).number)} value={scene.scene_number ?? ""} maxLength={30} onChange={(event) => updateScene(scene.key, { scene_number: event.target.value || null })} />{sceneIssues(scene).number && <small className="mt-1 block text-red-700">{sceneIssues(scene).number}</small>}</label>
+            <label className="col-span-2 text-[10px] font-semibold text-neutral-600 sm:col-span-2">Scene title<input className={field + " mt-1"} aria-invalid={Boolean(sceneIssues(scene).title)} value={scene.title} maxLength={200} onChange={(event) => updateScene(scene.key, { title: event.target.value })} />{sceneIssues(scene).title && <small className="mt-1 block text-red-700">{sceneIssues(scene).title}</small>}</label>
             <label className="text-[10px] font-semibold text-neutral-600">Location<input className={field + " mt-1"} value={scene.location ?? ""} maxLength={200} onChange={(event) => updateScene(scene.key, { location: event.target.value || null })} /></label>
-            <label className="text-[10px] font-semibold text-neutral-600">Time of day<input className={field + " mt-1"} value={scene.time_of_day ?? ""} maxLength={80} onChange={(event) => updateScene(scene.key, { time_of_day: event.target.value || null })} /></label>
-            <label className="text-[10px] font-semibold text-neutral-600">Schedule start<input className={field + " mt-1"} type="time" value={scene.start_time} onChange={(event) => updateScene(scene.key, { start_time: event.target.value })} required /></label>
-            <label className="text-[10px] font-semibold text-neutral-600">Schedule end<input className={field + " mt-1"} type="time" value={scene.end_time} onChange={(event) => updateScene(scene.key, { end_time: event.target.value })} required /></label>
+
+            <label className="text-[10px] font-semibold text-neutral-600">Schedule start<input className={field + " mt-1"} aria-invalid={Boolean(sceneIssues(scene).start)} type="time" value={scene.start_time} onChange={(event) => updateScene(scene.key, { start_time: event.target.value })} required />{sceneIssues(scene).start && <small className="mt-1 block text-red-700">{sceneIssues(scene).start}</small>}</label>
+            <label className="text-[10px] font-semibold text-neutral-600">Schedule end<input className={field + " mt-1"} aria-invalid={Boolean(sceneIssues(scene).end)} type="time" value={scene.end_time} onChange={(event) => updateScene(scene.key, { end_time: event.target.value })} required />{sceneIssues(scene).end && <small className="mt-1 block text-red-700">{sceneIssues(scene).end}</small>}</label>
           </div>
           <label className="mt-2 block text-[10px] font-semibold text-neutral-600">Description<textarea className={field + " mt-1 resize-y"} rows={2} value={scene.description ?? ""} onChange={(event) => updateScene(scene.key, { description: event.target.value || null })} /></label>
           <div className="mt-3 border-t border-neutral-100 pt-3">
@@ -136,9 +151,10 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
               <button className="grid h-9 w-9 place-items-center self-end rounded-md text-neutral-500 hover:bg-red-50 hover:text-red-700" type="button" onClick={() => updateScene(scene.key, { cast: scene.cast.filter((item) => item.key !== entry.key) })} aria-label="Remove cast entry"><X size={15} /></button>
             </div>)}
           </div>
+          {sceneIssues(scene).cast && <p className="mt-2 text-[10px] text-red-700">{sceneIssues(scene).cast}</p>}
         </article>)}</div>
         {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">{error}</p>}
-        <div className="sticky bottom-[-1rem] mt-4 flex flex-col-reverse gap-2 bg-white py-2 sm:bottom-[-1.5rem] sm:flex-row sm:items-center sm:justify-between"><button className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={() => { setStep("input"); setError(""); }} disabled={busy}><ArrowLeft size={15} /> Back / Edit input</button><div className="flex justify-end gap-2"><button className="h-10 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={onClose} disabled={busy}>Cancel</button><button className="h-10 rounded-lg bg-black px-5 text-xs font-bold text-white hover:bg-[#ffd50d] hover:text-black disabled:opacity-50" type="button" onClick={confirmImport} disabled={busy || !canImport()}>{busy ? "Saving…" : "Confirm and import scenes"}</button></div></div>
+        <div className="sticky bottom-[-1rem] mt-4 flex flex-col gap-2 bg-white py-2 sm:bottom-[-1.5rem] sm:flex-row sm:items-center sm:justify-between"><button className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={() => { setStep("input"); setError(""); }} disabled={busy}><ArrowLeft size={15} /> Back / Edit input</button><div className="grid grid-cols-2 gap-2 sm:flex"><button className="h-10 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={onClose} disabled={busy}>Cancel</button><button className="h-10 rounded-lg bg-black px-5 text-xs font-bold text-white hover:bg-[#ffd50d] hover:text-black disabled:opacity-50" type="button" onClick={confirmImport} disabled={busy || !canImport()}>{busy ? "Saving…" : "Confirm and import"}</button></div></div>
       </div>}
     </section>
   </div>;
