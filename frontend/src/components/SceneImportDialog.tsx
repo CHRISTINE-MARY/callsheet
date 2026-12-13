@@ -90,8 +90,7 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
     const outOfSceneCalls = scenes.flatMap((scene, index) => scene.cast
       .filter((entry) => entry.call_time && (entry.call_time < scene.start_time || entry.call_time > scene.end_time))
       .map((entry) => `Item ${index + 1}: ${entry.cast_name || entry.character} (${entry.call_time}; scene ${scene.start_time}–${scene.end_time})`));
-    if (outOfSceneCalls.length) window.alert(`These cast call times fall outside their scene times. You can still save:\n\n${outOfSceneCalls.join("\n")}`);
-    setError("");
+    setError(outOfSceneCalls.length ? `These cast call times fall outside their scene times. You can still save: ${outOfSceneCalls.join("; ")}` : "");
     setBusy(true);
     try {
       const inputs: SceneInput[] = scenes.map((scene) => ({
@@ -154,7 +153,7 @@ export default function SceneImportDialog({ shootDayId, onClose, onImported }: P
           {sceneIssues(scene).cast && <p className="mt-2 text-[10px] text-red-700">{sceneIssues(scene).cast}</p>}
         </article>)}</div>
         {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">{error}</p>}
-        <div className="sticky bottom-[-1rem] mt-4 flex flex-col gap-2 bg-white py-2 sm:bottom-[-1.5rem] sm:flex-row sm:items-center sm:justify-between"><button className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={() => { setStep("input"); setError(""); }} disabled={busy}><ArrowLeft size={15} /> Back / Edit input</button><div className="grid grid-cols-2 gap-2 sm:flex"><button className="h-10 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={onClose} disabled={busy}>Cancel</button><button className="h-10 rounded-lg bg-black px-5 text-xs font-bold text-white hover:bg-[#ffd50d] hover:text-black disabled:opacity-50" type="button" onClick={confirmImport} disabled={busy || !canImport()}>{busy ? "Saving…" : "Confirm and import"}</button></div></div>
+        <div className="sticky bottom-[-1rem] mt-4 flex flex-col gap-2 bg-white py-2 sm:bottom-[-1.5rem] sm:flex-row sm:items-center sm:justify-between"><button className="inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={() => { setStep("input"); setError(""); }} disabled={busy}><ArrowLeft size={15} /> Back / Edit input</button><div className="grid grid-cols-2 gap-2 sm:flex"><button className="h-10 rounded-lg border border-neutral-300 px-4 text-xs font-bold text-neutral-700 hover:bg-neutral-50" type="button" onClick={onClose} disabled={busy}>Cancel</button><button className="h-10 rounded-lg bg-black px-5 text-xs font-bold text-white hover:bg-[#ffd50d] hover:text-black disabled:opacity-50" type="button" onClick={confirmImport} disabled={busy || !canImport()}>{busy ? "Saving…" : "Import"}</button></div></div>
       </div>}
     </section>
   </div>;

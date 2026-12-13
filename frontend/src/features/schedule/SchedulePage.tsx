@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from "react";
 import { addDays, format, isSameDay, parseISO, startOfDay, subDays } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus, Printer, RotateCw, Sparkles, X } from "lucide-react";
 import { createScene, createShootDay, deleteScene, getSchedule, updateScene, type AppUser, type Scene, type SceneInput, type Schedule } from "../../services/api";
@@ -24,9 +24,44 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   const [editingScene, setEditingScene] = useState<Scene | null>(null);
   const [deletingScene, setDeletingScene] = useState<Scene | null>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const dateStripRef = useRef<HTMLDivElement>(null);
+  const prependDatesRef = useRef(false);
+  const previousStripWidthRef = useRef(0);
+  const [dateRange, setDateRange] = useState(() => ({ start: subDays(startOfDay(new Date()), 14), count: 29 }));
   const selectedKey = format(selectedDate, DAY_FORMAT);
-  const dateItems = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(selectedDate, index - 3)), [selectedKey]);
-  const compactDateItems = useMemo(() => Array.from({ length: 5 }, (_, index) => addDays(selectedDate, index - 2)), [selectedKey]);
+  const dateItems = useMemo(() => Array.from({ length: dateRange.count }, (_, index) => addDays(dateRange.start, index)), [dateRange]);
+
+  useLayoutEffect(() => {
+    if (!prependDatesRef.current) return;
+    const strip = dateStripRef.current;
+    if (strip) strip.scrollLeft += strip.scrollWidth - previousStripWidthRef.current;
+    prependDatesRef.current = false;
+  }, [dateRange]);
+
+  function extendDateStrip(event: UIEvent<HTMLDivElement>) {
+    const strip = event.currentTarget;
+    if (strip.scrollLeft < 120) {
+      prependDatesRef.current = true;
+      previousStripWidthRef.current = strip.scrollWidth;
+      setDateRange((range) => ({ start: subDays(range.start, 30), count: range.count + 30 }));
+    } else if (strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 120) {
+      setDateRange((range) => ({ ...range, count: range.count + 30 }));
+    }
+  }
+
+  function stepDate(amount: number) {
+    const next = addDays(selectedDate, amount);
+    const last = addDays(dateRange.start, dateRange.count - 1);
+    setSelectedDate(next);
+    if (next < dateRange.start) setDateRange((range) => ({ start: subDays(range.start, 30), count: range.count + 30 }));
+    else if (next > last) setDateRange((range) => ({ ...range, count: range.count + 30 }));
+  }
+
+  function chooseDate(date: Date) {
+    setSelectedDate(date);
+    setDateRange({ start: subDays(date, 14), count: 29 });
+    if (dateStripRef.current) dateStripRef.current.scrollLeft = 0;
+  }
 
   useEffect(() => {
     let active = true; setLoadingSchedule(true); setScheduleError("");
@@ -94,8 +129,14 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   }
 
   return <section className="mx-auto w-full max-w-[760px] flex-1 py-[38px] sm:py-[54px]" aria-label="Production schedule">
-    <div className="grid w-full grid-cols-[30px_minmax(0,1fr)_30px] items-center gap-1 rounded-xl border border-neutral-200 bg-white px-[5px] py-2 shadow-none sm:grid-cols-[38px_minmax(0,1fr)_38px] sm:gap-2 sm:px-3 sm:py-[11px]"><button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => setSelectedDate((date) => subDays(date, 1))} aria-label="Previous day"><ChevronLeft size={19} /></button><div className="scrollbar-hidden flex min-w-0 justify-center gap-1 overflow-x-auto overscroll-x-contain sm:gap-[5px]" aria-label="Choose a schedule date">{compactDateItems.map((date) => { const active = isSameDay(date, selectedDate); return <button className={`flex min-h-[61px] w-[52px] shrink-0 flex-col items-center justify-center rounded-lg border text-neutral-600 sm:hidden ${active ? "border-black bg-[#ffd50d] text-black" : "border-transparent bg-transparent hover:bg-neutral-50"}`} type="button" key={format(date, DAY_FORMAT)} onClick={() => setSelectedDate(date)} aria-pressed={active}><span className="text-[9px] font-semibold">{format(date, "EEE")}</span><strong className="my-[3px] font-display text-base font-bold text-black">{format(date, "d")}</strong><small className="text-[8px] text-neutral-600">{format(date, "MMM")}</small></button>; })}{dateItems.map((date) => { const active = isSameDay(date, selectedDate); return <button className={`hidden min-h-[66px] w-[66px] shrink-0 flex-col items-center justify-center rounded-lg border text-neutral-600 sm:flex ${active ? "border-black bg-[#ffd50d] text-black" : "border-transparent bg-transparent hover:bg-neutral-50"}`} type="button" key={format(date, DAY_FORMAT)} onClick={() => setSelectedDate(date)} aria-pressed={active}><span className="text-[10px] font-semibold">{format(date, "EEE")}</span><strong className="my-[3px] font-display text-lg font-bold text-black">{format(date, "d")}</strong><small className="text-[9px] text-neutral-600">{format(date, "MMM")}</small></button>; })}</div><button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => setSelectedDate((date) => addDays(date, 1))} aria-label="Next day"><ChevronRight size={19} /></button></div>
-    <div className="mt-3 flex items-center justify-end gap-2">{schedule?.shootDay && <button className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 hover:text-black" type="button" onClick={downloadScheduleCsv} aria-label="Download schedule as CSV" title="Download schedule as CSV"><Printer size={16} /></button>}<button className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px] font-semibold text-neutral-700 hover:border-neutral-400 hover:text-black" type="button" onClick={() => { const input = dateInputRef.current; if (!input) return; const showPicker = (input as HTMLInputElement & { showPicker?: () => void }).showPicker; try { if (showPicker) showPicker.call(input); else input.click(); } catch { input.click(); } }}><CalendarDays size={15} /> Choose date</button><input ref={dateInputRef} className="sr-only" type="date" aria-label="Choose schedule date" value={selectedKey} onChange={(event) => { if (event.target.value) setSelectedDate(startOfDay(parseISO(event.target.value))); }} /></div>
+    <div className="grid w-full grid-cols-[30px_minmax(0,1fr)_30px] items-center gap-1 rounded-xl border border-neutral-200 bg-white px-[5px] py-2 shadow-none sm:grid-cols-[38px_minmax(0,1fr)_38px] sm:gap-2 sm:px-3 sm:py-[11px]">
+      <button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => stepDate(-1)} aria-label="Previous day"><ChevronLeft size={19} /></button>
+      <div ref={dateStripRef} onScroll={extendDateStrip} className="scrollbar-hidden flex min-w-0 justify-start gap-1 overflow-x-auto overscroll-x-contain sm:gap-[5px]" aria-label="Choose a schedule date">
+        {dateItems.map((date) => { const active = isSameDay(date, selectedDate); return <button className={`flex min-h-[61px] w-[52px] shrink-0 flex-col items-center justify-center rounded-lg border text-neutral-600 sm:min-h-[66px] sm:w-[66px] ${active ? "border-black bg-[#ffd50d] text-black" : "border-transparent bg-transparent hover:bg-neutral-50"}`} type="button" key={format(date, DAY_FORMAT)} onClick={() => setSelectedDate(date)} aria-pressed={active}><span className="text-[9px] font-semibold sm:text-[10px]">{format(date, "EEE")}</span><strong className="my-[3px] font-display text-base font-bold text-black sm:text-lg">{format(date, "d")}</strong><small className="text-[8px] text-neutral-600 sm:text-[9px]">{format(date, "MMM")}</small></button>; })}
+      </div>
+      <button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => stepDate(1)} aria-label="Next day"><ChevronRight size={19} /></button>
+    </div>
+    <div className="mt-3 flex items-center justify-end gap-2">{schedule?.shootDay && <button className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 hover:text-black" type="button" onClick={downloadScheduleCsv} aria-label="Download schedule as CSV" title="Download schedule as CSV"><Printer size={16} /></button>}<button className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px] font-semibold text-neutral-700 hover:border-neutral-400 hover:text-black" type="button" onClick={() => { const input = dateInputRef.current; if (!input) return; const showPicker = (input as HTMLInputElement & { showPicker?: () => void }).showPicker; try { if (showPicker) showPicker.call(input); else input.click(); } catch { input.click(); } }}><CalendarDays size={15} /> Choose date</button><input ref={dateInputRef} className="sr-only" type="date" aria-label="Choose schedule date" value={selectedKey} onChange={(event) => { if (event.target.value) chooseDate(startOfDay(parseISO(event.target.value))); }} /></div>
 
       <div className="mb-[18px] mt-7 flex flex-col items-start justify-between gap-4 sm:mb-[22px] sm:mt-[34px] sm:flex-row sm:items-center"><h2 className="m-0 font-display text-xl font-bold tracking-tight text-black">{isSameDay(selectedDate, new Date()) ? "Today's schedule" : selectedDate > startOfDay(new Date()) ? "Upcoming schedule" : "Previous schedule"}</h2>{user.role === "editor" && <div className="flex flex-wrap gap-2">{schedule?.shootDay && <><button className="inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-[7px] border border-neutral-300 bg-white px-3 text-[11px] font-bold text-neutral-800 hover:border-black hover:text-black" type="button" onClick={() => setSceneImportOpen(true)}><Sparkles size={15} /> Import scenes with AI</button><button className="inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-[7px] border border-black bg-black px-3 text-[11px] font-bold text-white hover:bg-[#ffd50d] hover:text-black" type="button" onClick={openAddScene}><Plus size={16} /> Add scene</button></>}<button className="inline-flex min-h-[38px] items-center justify-center gap-[7px] rounded-[7px] border border-black bg-black px-3 text-[11px] font-bold text-white hover:bg-[#ffd50d] hover:text-black disabled:cursor-default disabled:border-neutral-300 disabled:bg-neutral-100 disabled:text-neutral-500" type="button" onClick={() => { setShowSetup(true); setSetupError(""); }} disabled={Boolean(schedule?.shootDay)}><Plus size={16} /> Set up shoot day</button></div>}</div>
 

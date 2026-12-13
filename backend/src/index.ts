@@ -80,6 +80,7 @@ app.post("/api/shoot-days", async (request, response, next) => {
 
 app.post("/api/scenes/parse", async (request, response) => {
   try {
+    console.log("SCENE PARSE ROUTE HIT");
     const text = (request.body as { text?: unknown } | undefined)?.text;
     response.json({ scenes: await parseSceneList(text) });
   } catch (error) {

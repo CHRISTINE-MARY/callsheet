@@ -90,12 +90,38 @@ async function parseChunk(chunk: string, apiKey: string, model: string): Promise
         ],
       }),
     });
-    if (!response.ok) throw new SceneImportProviderError();
-    const body = await response.json() as { choices?: Array<{ message?: { content?: string | null } }> };
+    if (!response.ok) {
+  const errorBody = await response.text();
+  console.error("NVIDIA API error:", response.status, errorBody);
+  throw new SceneImportProviderError();
+}
+    const body = await response.json() as {
+      usage: any; choices?: Array<{ finish_reason?: string | null; message?: { content?: string | null } }> 
+};
+    console.log("NVIDIA response:", {
+  finish_reason: body.choices?.[0]?.finish_reason,
+  usage: body.usage,
+  content_length: body.choices?.[0]?.message?.content?.length,
+});
     const content = body.choices?.[0]?.message?.content;
     if (typeof content !== "string") throw new SceneImportProviderError();
-    const parsed = extractedScenesSchema.safeParse(extractJson(content));
-    if (!parsed.success) throw new SceneImportProviderError();
+    let extracted: unknown;
+
+try {
+  extracted = extractJson(content);
+} catch (error) {
+  console.error("JSON extraction failed:", error);
+  console.error("Raw model response:", content);
+  throw new SceneImportProviderError();
+}
+
+const parsed = extractedScenesSchema.safeParse(extracted);
+
+if (!parsed.success) {
+  console.error("Zod validation failed:", parsed.error.issues);
+  console.error("Extracted response:", extracted);
+  throw new SceneImportProviderError();
+}
     return parsed.data.scenes;
   } catch (error) {
     if (error instanceof SceneImportProviderError || error instanceof SceneImportInputError) throw error;
