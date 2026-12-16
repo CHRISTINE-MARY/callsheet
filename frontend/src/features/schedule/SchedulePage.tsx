@@ -26,6 +26,7 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   const dateInputRef = useRef<HTMLInputElement>(null);
   const dateStripRef = useRef<HTMLDivElement>(null);
   const selectedDateButtonRef = useRef<HTMLButtonElement>(null);
+  const recenterSelectedDateRef = useRef(true);
   const prependDatesRef = useRef(false);
   const previousStripWidthRef = useRef(0);
   const [dateRange, setDateRange] = useState(() => ({ start: subDays(startOfDay(new Date()), 14), count: 29 }));
@@ -33,6 +34,7 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   const dateItems = useMemo(() => Array.from({ length: dateRange.count }, (_, index) => addDays(dateRange.start, index)), [dateRange]);
 
   useLayoutEffect(() => {
+    if (!recenterSelectedDateRef.current) return;
     const strip = dateStripRef.current;
     const button = selectedDateButtonRef.current;
     if (!strip || !button) return;
@@ -40,6 +42,7 @@ export default function SchedulePage({ user }: { user: AppUser }) {
     const buttonBounds = button.getBoundingClientRect();
     const buttonCenter = buttonBounds.left - stripBounds.left + strip.scrollLeft + buttonBounds.width / 2;
     strip.scrollLeft = buttonCenter - strip.clientWidth / 2;
+    recenterSelectedDateRef.current = false;
   }, [selectedDate, dateRange]);
 
   useLayoutEffect(() => {
@@ -69,9 +72,9 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   }
 
   function chooseDate(date: Date) {
+    recenterSelectedDateRef.current = true;
     setSelectedDate(date);
     setDateRange({ start: subDays(date, 14), count: 29 });
-    if (dateStripRef.current) dateStripRef.current.scrollLeft = 0;
   }
 
   useEffect(() => {
