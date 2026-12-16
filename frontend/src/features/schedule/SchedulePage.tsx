@@ -25,11 +25,22 @@ export default function SchedulePage({ user }: { user: AppUser }) {
   const [deletingScene, setDeletingScene] = useState<Scene | null>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const dateStripRef = useRef<HTMLDivElement>(null);
+  const selectedDateButtonRef = useRef<HTMLButtonElement>(null);
   const prependDatesRef = useRef(false);
   const previousStripWidthRef = useRef(0);
   const [dateRange, setDateRange] = useState(() => ({ start: subDays(startOfDay(new Date()), 14), count: 29 }));
   const selectedKey = format(selectedDate, DAY_FORMAT);
   const dateItems = useMemo(() => Array.from({ length: dateRange.count }, (_, index) => addDays(dateRange.start, index)), [dateRange]);
+
+  useLayoutEffect(() => {
+    const strip = dateStripRef.current;
+    const button = selectedDateButtonRef.current;
+    if (!strip || !button) return;
+    const stripBounds = strip.getBoundingClientRect();
+    const buttonBounds = button.getBoundingClientRect();
+    const buttonCenter = buttonBounds.left - stripBounds.left + strip.scrollLeft + buttonBounds.width / 2;
+    strip.scrollLeft = buttonCenter - strip.clientWidth / 2;
+  }, [selectedDate, dateRange]);
 
   useLayoutEffect(() => {
     if (!prependDatesRef.current) return;
@@ -132,7 +143,7 @@ export default function SchedulePage({ user }: { user: AppUser }) {
     <div className="grid w-full grid-cols-[30px_minmax(0,1fr)_30px] items-center gap-1 rounded-xl border border-neutral-200 bg-white px-[5px] py-2 shadow-none sm:grid-cols-[38px_minmax(0,1fr)_38px] sm:gap-2 sm:px-3 sm:py-[11px]">
       <button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => stepDate(-1)} aria-label="Previous day"><ChevronLeft size={19} /></button>
       <div ref={dateStripRef} onScroll={extendDateStrip} className="scrollbar-hidden flex min-w-0 justify-start gap-1 overflow-x-auto overscroll-x-contain sm:gap-[5px]" aria-label="Choose a schedule date">
-        {dateItems.map((date) => { const active = isSameDay(date, selectedDate); return <button className={`flex min-h-[61px] w-[52px] shrink-0 flex-col items-center justify-center rounded-lg border text-neutral-600 sm:min-h-[66px] sm:w-[66px] ${active ? "border-black bg-[#ffd50d] text-black" : "border-transparent bg-transparent hover:bg-neutral-50"}`} type="button" key={format(date, DAY_FORMAT)} onClick={() => setSelectedDate(date)} aria-pressed={active}><span className="text-[9px] font-semibold sm:text-[10px]">{format(date, "EEE")}</span><strong className="my-[3px] font-display text-base font-bold text-black sm:text-lg">{format(date, "d")}</strong><small className="text-[8px] text-neutral-600 sm:text-[9px]">{format(date, "MMM")}</small></button>; })}
+        {dateItems.map((date) => { const active = isSameDay(date, selectedDate); return <button ref={active ? selectedDateButtonRef : undefined} className={`flex min-h-[61px] w-[52px] shrink-0 flex-col items-center justify-center rounded-lg border text-neutral-600 sm:min-h-[66px] sm:w-[66px] ${active ? "border-black bg-[#ffd50d] text-black" : "border-transparent bg-transparent hover:bg-neutral-50"}`} type="button" key={format(date, DAY_FORMAT)} onClick={() => setSelectedDate(date)} aria-pressed={active}><span className="text-[9px] font-semibold sm:text-[10px]">{format(date, "EEE")}</span><strong className="my-[3px] font-display text-base font-bold text-black sm:text-lg">{format(date, "d")}</strong><small className="text-[8px] text-neutral-600 sm:text-[9px]">{format(date, "MMM")}</small></button>; })}
       </div>
       <button className="grid h-8 w-[29px] place-items-center rounded-lg bg-transparent text-neutral-700 hover:bg-neutral-100 sm:h-[34px] sm:w-[34px]" type="button" onClick={() => stepDate(1)} aria-label="Next day"><ChevronRight size={19} /></button>
     </div>
